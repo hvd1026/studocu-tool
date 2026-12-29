@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Studocu Downloader",
-  "version": "1.0",
-  "description": "Remove watermarks and download Studocu documents as PDF.",
+  "name": "Studocu & Scribd Downloader",
+  "version": "1.1.1",
+  "description": "Save Studocu and Scribd documents as PDF and remove Studocu watermarks.",
   "action": {
     "default_popup": "popup.html",
     "default_icon": {

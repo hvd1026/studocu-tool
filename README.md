@@ -1,6 +1,6 @@
-# ⚡ Studocu Downloader & Watermark Remover
+# ⚡ Studocu & Scribd Downloader
 
-A powerful, lightweight Chrome Extension (Manifest V3) and DevTools Snippet designed to effortlessly remove watermarks and download complete documents from Studocu and its localized domains as high-quality PDFs.
+A Chrome extension (Manifest V3) for saving Studocu and Scribd documents through the browser print dialog. Watermark removal and the standalone DevTools snippet are available for Studocu only.
 
 > [!NOTE]
 > This entire project was **vibe-coded** using **Antigravity**, the powerful agentic AI coding assistant developed by the Google DeepMind team. Just guiding the vibe! 🚀
@@ -19,7 +19,8 @@ A powerful, lightweight Chrome Extension (Manifest V3) and DevTools Snippet desi
 
 ## 🌐 Supported Domains
 
-The extension works seamlessly across the following Studocu domains:
+Supported sites include
+- `scribd.com` (document reader, including localized subdomains)
 - `studocu.com`
 - `studocu.vn`
 - `studocu.id`
@@ -51,16 +52,26 @@ If you don't wish to install the extension, you can use the standalone snippet:
 
 ## 🛠️ How to Use
 
-### Removing Watermarks
+### Scribd
+
+Open a document you have permission to save and wait for the reader to load. Click the extension icon to grant temporary access to that tab. Choose **Save as PDF**, then select **Save as PDF** in the print dialog. If pages are missing, check your access and reload the reader. Protected ebooks and readers without accessible page data may not work.
+
+The Scribd reader integration uses the page discovery and print scaling approach from [PerfectDraft/studocu-downloader](https://github.com/PerfectDraft/studocu-downloader/tree/05f218b). It loads up to six pages at once and keeps the original reader open.
+
+### Automatic preparation before printing
+
+**Save as PDF** clears the Studocu `sd_docs` cookie when present and waits for the refreshed document. Keep the popup open through the refresh. Scribd combines pages embedded in the reader with those loaded from the document CDN. Both paths remove recognized watermark elements from the print copy and wait for images and fonts. Marks embedded in image pixels remain. If a required page fails to load, retry after checking access.
+
+### Removing Watermarks manually (Studocu)
 1. Go to any supported Studocu document page.
-2. Click the **Studocu Downloader** extension icon in your browser toolbar.
+2. Click the **Studocu & Scribd Downloader** extension icon in your browser toolbar.
 3. Click the **Remove Watermark** button.
 4. The extension will automatically clear the tracking cookies and reload the tab, revealing the clean document.
 
 ### Downloading as PDF
 1. Ensure the page has loaded completely.
 2. Click the extension icon to view document metadata (Title and Total Pages).
-3. Click the **Download as PDF** button.
+3. Click the **Save as PDF** button.
 4. The extension will fetch and compile all document pages in the background.
 5. Once completed, the browser print dialog will appear. Set the Destination to **Save as PDF**, select paper size, and save the document!
 

@@ -1,62 +1,40 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Studocu Downloader</title>
+  <meta charset="utf-8">
+  <title>Studocu &amp; Scribd Downloader</title>
   <link rel="stylesheet" href="popup.css">
+  <script defer src="scribd.js"></script>
+  <script defer src="popup.js"></script>
 </head>
-<body class="light-mode">
-  <div class="header">
-    <h1>Studocu Downloader</h1>
-    <button id="theme-toggle" title="Toggle Theme" aria-label="Toggle Theme">
-      <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+<body>
+  <header>
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="9" fill="currentColor" stroke="none"/>
+      <path stroke="white" d="M8 12v11l8 2 8-2V12M16 7v12m-4-4 4 4 4-4"/>
+    </svg>
+    <h1>PDF Downloader</h1>
+    <button id="theme" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
       </svg>
     </button>
-  </div>
-  
-  <div class="content">
-    <p>Unlock and download full Studocu documents seamlessly without watermarks.</p>
-    
-    <div id="doc-info" class="doc-info hidden">
-      <div class="info-row">
-        <span class="info-label">Title:</span>
-        <span id="doc-title" class="info-value">Loading...</span>
-      </div>
-      <div class="info-row">
-        <span class="info-label">Pages:</span>
-        <span id="doc-pages" class="info-value">-</span>
-      </div>
-    </div>
-
-    <div id="status" class="status-msg hidden"></div>
-    
-    <div class="action-buttons">
-      <button id="remove-watermark-btn" class="secondary-btn">
-        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="btn-icon">
-          <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"></path>
-          <path d="m15 9-6 6"></path>
-          <path d="m9 9 6 6"></path>
-        </svg>
-        Remove Watermark
-      </button>
-
-      <button id="download-btn" class="primary-btn">
-        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="btn-icon">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="7 10 12 15 17 10"></polyline>
-          <line x1="12" y1="15" x2="12" y2="3"></line>
-        </svg>
-        Download as PDF
-      </button>
-    </div>
-  </div>
-
-  <div class="footer">
-    <p>Supported: studocu.com, studocu.vn, studocu.id, studeersnel.nl</p>
-  </div>
-  
-  <script src="popup.js"></script>
+  </header>
+  <main>
+    <section id="document" hidden>
+      <div class="meta"><strong id="site"></strong><span id="pages"></span></div>
+      <h2 id="title"></h2>
+    </section>
+    <p id="status" role="status">Checking this tab…</p>
+    <button id="download" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      <span>Save as PDF</span>
+    </button>
+    <button id="watermark" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 11-11 8 8-11 11H8l-5-5zM8 8l8 8m-5 5h10"/></svg>
+      Remove watermark
+    </button>
+  </main>
 </body>
 </html>

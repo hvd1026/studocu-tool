@@ -60,30 +60,43 @@
   const { url, objectKey, signedQueryParams } = documentAccess;
   const params = signedQueryParams.global;
 
-  const totalPages = pageDataList.length;
+  const ordered = [...pageDataList].sort((a,b) => a.pageNumber - b.pageNumber);
+  const firstNumber = Number(ordered[0]?.pageNumber);
+  if (![0,1].includes(firstNumber) || ordered.some((p,i) => Number(p.pageNumber) !== i + firstNumber)) {
+    throw new Error('The Studocu page list is incomplete. Reload and retry.');
+  }
 
   // --- Fetch each page in parallel ---
-  const pageRequests = pageDataList.map(async ({ pageHtml, pageNumber, pageHtmlWrapper }) => {
+  async function loadPage({ pageHtml, pageNumber, pageHtmlWrapper }) {
     if (!pageHtml) {
       const pageUrl = `${url}${objectKey}${pageNumber}.page${params}`;
       const backgroundFile = `bg${pageNumber.toString(16)}.png`;
       const backgroundUrl = `${url}${backgroundFile}${params}`;
 
-      const res = await fetch(pageUrl);
+      const res = await fetch(pageUrl, {signal:AbortSignal.timeout(20000)});
+      if (!res.ok) throw new Error('Could not load Studocu page ' + pageNumber + '.');
       const text = await res.text();
 
       // Replace background filename with full URL for correct image rendering
       pageHtml = text.replace(backgroundFile, backgroundUrl);
     }
 
+    if (!pageHtml.trim() || /<!doctype html|<html[ >]/i.test(pageHtml)) {
+      throw new Error('Invalid Studocu page ' + pageNumber + '.');
+    }
     return `${pageHtmlWrapper}${pageHtml}</div>`;
-  });
+  }
 
-  const pageContents = await Promise.all(pageRequests);
+  const pageContents = [];
+  for (let i = 0; i < ordered.length; i += 6) {
+    pageContents.push(...await Promise.all(ordered.slice(i, i+6).map(loadPage)));
+  }
 
   // --- Calculate scale from the first page to ensure correct PDF aspect ratio ---
   const firstPageEl = document.querySelector('div[data-page-index="0"] .page-content');
-  const firstImage = firstPageEl.querySelector('img.bi');
+  const firstImage = firstPageEl?.querySelector('img.bi');
+  if (!firstImage) throw new Error('Studocu preview is still loading. Retry in a moment.');
+  await firstImage.decode();
 
   // Temporarily display if hidden to read dimensions
   const wasHidden = firstPageEl.style.display === 'none';
@@ -92,6 +105,7 @@
   const scaleY = firstImage.naturalHeight / firstImage.offsetHeight;
   if (wasHidden) firstPageEl.style.display = 'none'; // Hide again
 
+  if (!Number.isFinite(scaleX + scaleY)) throw new Error('Could not measure the first page.');
   const pageWidth = firstImage.naturalWidth;
   const pageHeight = firstImage.naturalHeight;
 
@@ -107,6 +121,7 @@
   const container = document.createElement('div');
   container.id = CONTAINER_ID;
   container.innerHTML = innerHtml;
+  container.querySelectorAll('.watermark, .watermark_layer, [data-watermark]').forEach(el => el.remove());
 
   // --- CSS: hide by default, display only when printing ---
   const printCss = `
@@ -120,9 +135,11 @@
       #${CONTAINER_ID}, #${CONTAINER_ID} * {
         visibility: visible !important;
         box-shadow: none !important;
-        page-break-after: always;
-        break-after: always;
+
         border: none !important;
+      }
+      #${CONTAINER_ID} #page-container > * + * {
+        break-before: page;
       }
     }
   `;
@@ -134,9 +151,15 @@
 
   // --- Wait for all images to finish loading ---
   const images = Array.from(container.querySelectorAll('img'));
-  await Promise.all(images.map(img =>
-    img.complete ? Promise.resolve() : new Promise(r => { img.onload = img.onerror = r; })
-  ));
+  try {
+    await Promise.all(images.map(img => {
+      img.loading = 'eager';
+      return img.decode();
+    }));
+  } catch {
+    container.remove();
+    throw new Error('Some Studocu images failed to load. Retry before printing.');
+  }
 
   // --- Wait for fonts to finish loading ---
   await document.fonts?.ready;
@@ -385,9 +408,13 @@
   if (!needsExternalPrint) {
     const originalTitle = document.title;
     document.title = seoData.originalTitle;
-    window.print();
-    document.title = originalTitle;
-    return;
+    try {
+      window.print();
+      return {ok:true};
+    } finally {
+      document.title = originalTitle;
+      container.remove();
+    }
   }
 
   const title = seoData.originalTitle;
@@ -438,4 +465,5 @@
   if (printBlobUrl) {
     setTimeout(() => URL.revokeObjectURL(printBlobUrl), 10 * 60 * 1000);
   }
-})();
+  return {ok:true};
+})().catch(err => ({error:err.message || 'Could not prepare Studocu pages.'}));
