@@ -55,6 +55,7 @@ h2 {
   overflow: hidden;
 }
 p { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+#status { white-space: pre-line; line-height: 1.5; }
 p.error { color: var(--error); }
 button {
   font: inherit;

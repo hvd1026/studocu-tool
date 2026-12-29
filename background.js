@@ -203,7 +203,11 @@ async function execute(task, context) {
       await new Promise(resolve => setTimeout(resolve,500));
     }
     state.phase = 'print';
-    state.message = 'Choose Save as PDF in the print dialog.';
+    state.message = [
+      '1. Under Destination, select “Save as PDF”.',
+      '2. Set Pages to “All”',
+      '3. Click “Save”'
+    ].join('\n');
     state.message = await openPrintDialog(target,checkTab,doc.title,rootId,job.id,signal);
   }
 
