@@ -3,11 +3,8 @@
 <head>
   <meta charset="utf-8">
   <title>Studocu &amp; Scribd Downloader</title>
-  <link rel="stylesheet" href="popup.css">
-  <script defer src="download.js"></script>
-  <script defer src="scribd.js"></script>
-  <script defer src="pdf.js"></script>
-  <script defer src="popup.js"></script>
+  <link rel="stylesheet" href="sidebar.css">
+  <script defer src="sidebar.js"></script>
 </head>
 <body>
   <header>
@@ -36,14 +33,26 @@
       <progress id="progress" aria-label="Pages loaded"></progress>
     </div>
     <p id="status" role="status">Checking this tab…</p>
+    <div id="resolve" hidden>
+      <button id="retry">Retry page</button>
+      <button id="keep">Keep blank page</button>
+    </div>
     <button id="download" disabled>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-      <span>Download PDF</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6zM17 11.5h1"/></svg>
+      <span>Print / Save PDF</span>
+    </button>
+    <button id="stop" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>
+      Stop download
     </button>
     <button id="watermark" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 11-11 8 8-11 11H8l-5-5zM8 8l8 8m-5 5h10"/></svg>
       Remove watermark
     </button>
+    <section id="other-jobs" hidden aria-label="Downloads in other tabs">
+      <h3>Other downloads</h3>
+      <div id="job-list"></div>
+    </section>
   </main>
 </body>
 </html>

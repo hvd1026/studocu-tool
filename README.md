@@ -1,9 +1,6 @@
 # ⚡ Studocu & Scribd Downloader
 
-A Chrome extension (Manifest V3) for saving Studocu and Scribd documents directly to PDF. The standalone DevTools snippet is for Studocu only and still uses the print dialog.
-
-> [!NOTE]
-> This entire project was **vibe-coded** using **Antigravity**, the powerful agentic AI coding assistant developed by the Google DeepMind team. Just guiding the vibe! 🚀
+A Chrome extension (Manifest V3) for saving Studocu and Scribd documents as PDF through Chrome’s print dialog. The standalone DevTools snippet is for Studocu only and still uses the print dialog.
 
 ---
 
@@ -12,7 +9,7 @@ A Chrome extension (Manifest V3) for saving Studocu and Scribd documents directl
 - 💧 **Watermark Remover:** Clears the Studocu `sd_docs` cookie or hides separate Scribd watermark overlays.
 - 📄 **High-Quality PDF Export:** Fetches original HTML pages, full background images, and fonts from the reader for export.
 - 📐 **Dynamic Scaling:** Computes precise aspect ratios and natural page dimensions on-the-fly to guarantee perfect PDF printing layouts.
-- 🎨 **Premium UI/UX:** Built with a modern popup design featuring dynamic loading animations, responsive statuses, automatic theme synchronization, and manually toggleable Dark/Light modes.
+- 🎨 **Premium UI/UX:** Built with a resizable Chrome side panel featuring dynamic loading animations, responsive statuses, automatic theme synchronization, and manually toggleable Dark/Light modes.
 - 💻 **Console Snippet Alternative:** Includes `devtools_snippet.js` for advanced users who prefer executing directly in browser DevTools without installing an extension.
 
 ---
@@ -20,6 +17,7 @@ A Chrome extension (Manifest V3) for saving Studocu and Scribd documents directl
 ## 🌐 Supported Domains
 
 Supported sites include
+
 - `scribd.com` (document reader, including localized subdomains)
 - `studocu.com`
 - `studocu.vn`
@@ -33,7 +31,7 @@ Supported sites include
 ### Option A: Install as a Chrome Extension (Recommended)
 
 1. **Clone or Download** this repository to your local machine.
-2. Open Google Chrome (or any Chromium-based browser like Brave, Edge, Opera).
+2. Open Chrome 118 or later, or a Chromium browser with equivalent extension APIs.
 3. Go to the Extensions page by typing `chrome://extensions/` in the URL bar.
 4. Enable **Developer mode** using the toggle switch in the top-right corner.
 5. Click the **Load unpacked** button in the top-left corner.
@@ -42,6 +40,7 @@ Supported sites include
 ### Option B: Use the DevTools Snippet
 
 If you don't wish to install the extension, you can use the standalone snippet:
+
 1. Open the document page on Studocu.
 2. Open browser Developer Tools (`F12` or `Ctrl+Shift+I` / `Cmd+Opt+I`).
 3. Switch to the **Console** tab.
@@ -52,18 +51,28 @@ If you don't wish to install the extension, you can use the standalone snippet:
 
 ## 🛠️ How to Use
 
-### Download a PDF
+### Print or save a PDF
 
-1. Open a document you have permission to save and wait for the reader to load.
-2. Open the extension, set **Delay between pages** if needed and select **Download PDF**. Keep the popup open until the download starts.
-3. The progress bar shows pages prepared, percent complete and average pages per second. At 100% Chrome still needs to generate the PDF.
-4. Find the PDF in your browser downloads. Chrome may ask for a destination depending on your download settings.
+1. Open a document you have permission to save. Click the extension icon to open the sidebar.
+2. Set **Delay between pages** if needed and click **Print / Save PDF**.
+3. Keep the document tab open. You can close the sidebar or switch tabs during preparation. Return to the document within five minutes of completion to open Print.
+4. Select **Save as PDF** in Chrome, choose **Save** and pick a destination. Enable background graphics if the document needs them.
 
-The extension uses the Manifest V3 `debugger` permission to call Chrome’s `Page.printToPDF` on the document tab. Chrome can show a debugging banner while exporting. The extension reads the PDF in chunks and detaches in a cleanup step. If another debugger is attached, close it and retry. The extension does not send the PDF to an external conversion service.
+The extension calls `window.print()`. Chrome handles the file and its destination. The extension cannot tell whether you saved or cancelled the dialog.
+
+### Background preparation and cancellation
+
+The sidebar follows the active tab. Select a row under **Other downloads** to return to a running job. **Stop download** cancels preparation and discards temporary pages. Once Print opens, use Chrome’s Cancel button. Closing the document tab or navigating away interrupts the job. Jobs do not resume after a browser restart or extension reload.
+
+Run `python3 tools/package.py` to build the extension ZIP in Downloads, or pass an output directory.
+
+### Blank or unavailable pages
+
+The extension keeps a blank sheet when a recognized page structure has no text or images. A failed request or empty response alone is insufficient. If the reader cannot supply a usable copy, the export waits up to five minutes for your choice. Reopen the side panel on the same tab to respond. Choose **Retry page** to retry the affected page or **Keep blank page** to insert a blank sheet at that position. Previously prepared pages stay in place. A rate limit (HTTP 429) stops the export.
 
 ### Remove watermark
 
-- **Studocu** clears the `sd_docs` cookie when present, reloads the tab and waits for the same document. Separate watermark overlays are also hidden when there is no cookie. If a page request fails or the prepared sheet has no text or non-placeholder image in its bounds, the extension scrolls to that page in the reader and tries to use the displayed copy, then restores your scroll position. Pages unavailable in the reader may still fail. Download PDF also does this automatically.
+- **Studocu** clears the `sd_docs` cookie when present, reloads the tab and waits for the same document. Separate watermark overlays are also hidden when there is no cookie. If a page request fails or the prepared sheet has no text or non-placeholder image in its bounds, the extension scrolls to that page in the reader and tries to use the displayed copy, then restores your scroll position. Pages unavailable in the reader may still fail. Print / Save PDF also does this automatically.
 - **Scribd** hides recognized watermark overlays in the reader until reload. The PDF exporter removes these overlays from its copy automatically. Marks embedded in image pixels remain.
 
 The Scribd integration combines embedded pages with pages from the document CDN using the discovery and print scaling approach from [PerfectDraft/studocu-downloader](https://github.com/PerfectDraft/studocu-downloader/tree/05f218b). If a page is unavailable, check document access and reload the reader.
