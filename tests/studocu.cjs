@@ -6,7 +6,7 @@ const { readFileSync } = require('node:fs');
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    const script = readFileSync('download.js', 'utf8');
+    const script = readFileSync('download.js', 'utf8') + '\nstudocuDownload(0)';
     await page.route('https://www.studocu.com/**', route => route.fulfill({ contentType:'text/html', body:'<body></body>' }));
     await page.goto('https://www.studocu.com/test');
     await page.setContent(`<div data-page-index="0"><div class="page-content">
@@ -20,17 +20,16 @@ const { readFileSync } = require('node:fs');
           pageNumber, pageHtmlWrapper:'<div>', pageHtml:pageNumber+'<span class="watermark">stamp</span>'
         }))
       }}};
-      window.print = () => {
-        window.printed = document.querySelector('#page-container').textContent;
-      };
+      window.print = () => { throw Error('Unexpected print dialog'); };
     });
-    assert.deepEqual(await page.evaluate(script), {ok:true});
-    assert.equal(await page.evaluate(() => window.printed), '12');
+    assert.deepEqual(await page.evaluate(script), {ok:true,pages:2});
+    assert.equal(await page.locator('#page-container').textContent(), '12');
+    assert.equal(await page.locator('#studotools-document-container').getAttribute('data-done'), '2');
     await page.evaluate(() => {
-      window.printed = null;
+      document.getElementById('studotools-document-container').remove();
       window.__NEXT_DATA__.props.pageProps.pageDataList[0].pageNumber = 3;
     });
     assert.ok((await page.evaluate(script)).error);
-    assert.equal(await page.evaluate(() => window.printed), null);
+    assert.equal(await page.locator('#page-container').count(), 0);
   } finally { await browser.close(); }
 })();

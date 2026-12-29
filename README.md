@@ -1,6 +1,6 @@
 # ⚡ Studocu & Scribd Downloader
 
-A Chrome extension (Manifest V3) for saving Studocu and Scribd documents through the browser print dialog. Watermark removal and the standalone DevTools snippet are available for Studocu only.
+A Chrome extension (Manifest V3) for saving Studocu and Scribd documents directly to PDF. The standalone DevTools snippet is for Studocu only and still uses the print dialog.
 
 > [!NOTE]
 > This entire project was **vibe-coded** using **Antigravity**, the powerful agentic AI coding assistant developed by the Google DeepMind team. Just guiding the vibe! 🚀
@@ -9,8 +9,8 @@ A Chrome extension (Manifest V3) for saving Studocu and Scribd documents through
 
 ## ✨ Features
 
-- 💧 **Watermark Remover:** Clears tracking cookies (`sd_docs`) in a single click, instantly unlocking cleaner document views.
-- 📄 **High-Quality PDF Export:** Fetches original HTML pages, full background images, and fonts directly from Next.js state data in parallel, assembling them perfectly for export.
+- 💧 **Watermark Remover:** Clears the Studocu `sd_docs` cookie or hides separate Scribd watermark overlays.
+- 📄 **High-Quality PDF Export:** Fetches original HTML pages, full background images, and fonts from the reader for export.
 - 📐 **Dynamic Scaling:** Computes precise aspect ratios and natural page dimensions on-the-fly to guarantee perfect PDF printing layouts.
 - 🎨 **Premium UI/UX:** Built with a modern popup design featuring dynamic loading animations, responsive statuses, automatic theme synchronization, and manually toggleable Dark/Light modes.
 - 💻 **Console Snippet Alternative:** Includes `devtools_snippet.js` for advanced users who prefer executing directly in browser DevTools without installing an extension.
@@ -52,28 +52,25 @@ If you don't wish to install the extension, you can use the standalone snippet:
 
 ## 🛠️ How to Use
 
-### Scribd
+### Download a PDF
 
-Open a document you have permission to save and wait for the reader to load. Click the extension icon to grant temporary access to that tab. Choose **Save as PDF**, then select **Save as PDF** in the print dialog. If pages are missing, check your access and reload the reader. Protected ebooks and readers without accessible page data may not work.
+1. Open a document you have permission to save and wait for the reader to load.
+2. Open the extension, set **Delay between pages** if needed and select **Download PDF**. Keep the popup open until the download starts.
+3. The progress bar shows pages prepared, percent complete and average pages per second. At 100% Chrome still needs to generate the PDF.
+4. Find the PDF in your browser downloads. Chrome may ask for a destination depending on your download settings.
 
-The Scribd reader integration uses the page discovery and print scaling approach from [PerfectDraft/studocu-downloader](https://github.com/PerfectDraft/studocu-downloader/tree/05f218b). It loads up to six pages at once and keeps the original reader open.
+The extension uses the Manifest V3 `debugger` permission to call Chrome’s `Page.printToPDF` on the document tab. Chrome can show a debugging banner while exporting. The extension reads the PDF in chunks and detaches in a cleanup step. If another debugger is attached, close it and retry. The extension does not send the PDF to an external conversion service.
 
-### Automatic preparation before printing
+### Remove watermark
 
-**Save as PDF** clears the Studocu `sd_docs` cookie when present and waits for the refreshed document. Keep the popup open through the refresh. Scribd combines pages embedded in the reader with those loaded from the document CDN. Both paths remove recognized watermark elements from the print copy and wait for images and fonts. Marks embedded in image pixels remain. If a required page fails to load, retry after checking access.
+- **Studocu** clears the `sd_docs` cookie when present, reloads the tab and waits for the same document. Separate watermark overlays are also hidden when there is no cookie. If a page request fails or the prepared sheet has no text or non-placeholder image in its bounds, the extension scrolls to that page in the reader and tries to use the displayed copy, then restores your scroll position. Pages unavailable in the reader may still fail. Download PDF also does this automatically.
+- **Scribd** hides recognized watermark overlays in the reader until reload. The PDF exporter removes these overlays from its copy automatically. Marks embedded in image pixels remain.
 
-### Removing Watermarks manually (Studocu)
-1. Go to any supported Studocu document page.
-2. Click the **Studocu & Scribd Downloader** extension icon in your browser toolbar.
-3. Click the **Remove Watermark** button.
-4. The extension will automatically clear the tracking cookies and reload the tab, revealing the clean document.
+The Scribd integration combines embedded pages with pages from the document CDN using the discovery and print scaling approach from [PerfectDraft/studocu-downloader](https://github.com/PerfectDraft/studocu-downloader/tree/05f218b). If a page is unavailable, check document access and reload the reader.
 
-### Downloading as PDF
-1. Ensure the page has loaded completely.
-2. Click the extension icon to view document metadata (Title and Total Pages).
-3. Click the **Save as PDF** button.
-4. The extension will fetch and compile all document pages in the background.
-5. Once completed, the browser print dialog will appear. Set the Destination to **Save as PDF**, select paper size, and save the document!
+### Tests
+
+With Node.js, Playwright, Chromium and Poppler (pdftotext) installed, run `node tests/pacing.cjs`, `node tests/studocu.cjs`, `node tests/studocu-reader.cjs`, `node tests/scribd.cjs` and `node tests/extension.cjs` from the repository root. The tests use local reader fixtures.
 
 ---
 
@@ -81,7 +78,7 @@ The Scribd reader integration uses the page discovery and print scaling approach
 
 - **Manifest V3:** Adheres to modern extension guidelines using declarative script injection via `chrome.scripting.executeScript`.
 - **Main World Execution (`world: 'MAIN'`):** Since Next.js attaches the document state onto the window object (`window.__NEXT_DATA__`), the download script is injected into the site's Main execution world rather than an isolated extension sandbox.
-- **Parallel Downloading:** Rather than loading pages sequentially, the download manager triggers fetches in parallel using `Promise.all`, maximizing speed and resource efficiency.
+- **Request pacing:** Both readers share a delay setting saved in local extension storage. It defaults to 200 ms between pages and accepts whole milliseconds from 0 to 60000. HTTP 429 stops the export. A delay cannot resolve an access denial (HTTP 403).
 - **Aspect Ratio Calibration:** Resolves common scaling issues in browser-printed PDFs by programmatically calculating physical element dimensions versus natural asset sizes:
   ```js
   const scaleX = firstImage.naturalWidth / firstImage.offsetWidth;

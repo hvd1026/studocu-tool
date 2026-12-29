@@ -1,8 +1,21 @@
 // Passed by value to chrome.scripting.executeScript in the reader's MAIN world.
 // Keep helpers local so the popup and export use the same document discovery.
-async function scribd(print) {
+async function scribd(action, pageDelayMs) {
   const id = location.pathname.match(/\/(?:document|doc|presentation|read|embeds)\/(\d+)(?:\/|$)/)?.[1];
   if (!id || !/(^|\.)scribd\.com$/.test(location.hostname)) return null;
+  const marks = '.watermark, .watermark_layer, .scribd-watermark, [data-watermark]';
+  if (action === 'clean') {
+    const selector = `:is(.outer_page, .newpage, .page_container) :is(${marks})`;
+    const count = document.querySelectorAll(selector).length;
+    // Also hide overlays created later by the virtualized reader.
+    if (!document.getElementById('scribd-hide-marks')) {
+      const style = document.createElement('style');
+      style.id = 'scribd-hide-marks';
+      style.textContent = selector + ' { display:none !important }';
+      document.head.append(style);
+    }
+    return {count};
+  }
   const title = document.title.replace(/\s*[|–-]\s*Scribd.*$/i, '').trim() || 'Scribd ' + id;
   const total = document.querySelector('[data-e2e="total-pages"]')?.textContent;
   const readerPages = Object.values((window.docManager || window.__docManager)?.pages || {});
@@ -47,10 +60,15 @@ async function scribd(print) {
     }
   }
   collectInline();
-  if (!print) return {title, pages:expected || pages.size};
+  if (!action) return {title, pages:expected || pages.size};
 
+  const pause = () => new Promise(resolve => setTimeout(resolve, pageDelayMs));
   const request = async url => {
     const res = await fetch(url, {signal:AbortSignal.timeout(20000)});
+    if (res.status === 403 || res.status === 429) {
+      const message = res.status === 429 ? 'Rate limit reached. Try again later.' : 'Check document access.';
+      throw Object.assign(new Error(`Scribd HTTP ${res.status}. ${message}`), {status:res.status});
+    }
     if (!res.ok) throw new Error('Could not load document data.');
     return res.text();
   };
@@ -60,7 +78,7 @@ async function scribd(print) {
     template.innerHTML = html;
     const content = template.content;
     if (!content.querySelector('.newpage, .text_layer, .image_layer, img')) throw new Error("Empty page");
-    content.querySelectorAll('.watermark, .watermark_layer, .scribd-watermark, [data-watermark]').forEach(el => el.remove());
+    content.querySelectorAll(marks).forEach(el => el.remove());
     for (const page of content.querySelectorAll('.newpage')) {
       page.style.transform = 'none';
       page.style.display = 'block';
@@ -92,6 +110,7 @@ async function scribd(print) {
     if (page.inline) return makeSheet(page.inline);
     const hosts = new Set([page.host, 'html', 'html2-f']);
     for (const host of hosts) {
+      if (host !== page.host) await pause();
       try {
         const text = await request('https://' + host + '.scribdassets.com/' + hash +
           '/pages/' + page.number + '-' + page.key + '.jsonp');
@@ -99,8 +118,8 @@ async function scribd(print) {
         const payload = text.match(/\(\s*(\[[\s\S]*\])\s*\)\s*;?\s*$/);
         const html = payload ? JSON.parse(payload[1])[0] : text;
         return makeSheet(html);
-      } catch {
-        // Retry on the other asset host.
+      } catch (error) {
+        if (error.status) throw error;
       }
     }
     throw new Error('Could not load page ' + page.number + '. Reload Scribd and try again.');
@@ -109,12 +128,13 @@ async function scribd(print) {
   if (document.getElementById('scribd-print')) return {error:'An export is already running.'};
   const root = document.createElement('div');
   root.id = 'scribd-print';
-  const original = document.title;
+  let prepared = false;
   document.body.append(root);
   try {
     if (!pages.size || pages.size < expected) {
       try { collect(await request('/document/' + id + '/token')); }
-      catch { /* Validate the available pages below. */ }
+      catch (error) { if (error.status) throw error; }
+      await pause();
     }
     collectInline();
     const list = [...pages.values()].sort((a,b) => a.number - b.number);
@@ -136,16 +156,17 @@ async function scribd(print) {
         #scribd-print > div + div {break-before:page}
       }`;
     root.append(style);
-    for (let i = 0; i < list.length; i += 6) {
-      const sheets = await Promise.all(list.slice(i,i+6).map(loadPage));
-      root.append(...sheets);
-      await Promise.all(sheets.map(async (sheet, j) => {
-        try {
-          await Promise.all([...sheet.querySelectorAll('img')].map(img => img.decode()));
-        } catch {
-          throw new Error('Could not load the image on page ' + (i+j+1) + '. Please retry.');
-        }
-      }));
+    root.dataset.total = list.length;
+    for (const [i,page] of list.entries()) {
+      if (i) await pause();
+      const sheet = await loadPage(page);
+      root.append(sheet);
+      try {
+        await Promise.all([...sheet.querySelectorAll('img')].map(img => img.decode()));
+        root.dataset.done = i+1;
+      } catch {
+        throw new Error('Could not load the image on page ' + page.number + '. Please retry.');
+      }
     }
     // Layout zoom keeps text near the bottom inside Chrome's print fragment.
     for (const layer of root.querySelectorAll('.text_layer')) {
@@ -155,13 +176,12 @@ async function scribd(print) {
       layer.style.setProperty('zoom', scale, 'important');
     }
     await document.fonts.ready;
-    document.title = title;
-    window.print();
-    return {ok:true};
+    prepared = true;
+    setTimeout(() => root.remove(), 300000);
+    return {ok:true, pages:list.length};
   } catch (err) {
     return {error:err.message || 'Could not prepare this document.'};
   } finally {
-    document.title = original;
-    root.remove();
+    if (!prepared) root.remove();
   }
 }

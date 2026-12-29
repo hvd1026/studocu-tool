@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <title>Studocu &amp; Scribd Downloader</title>
   <link rel="stylesheet" href="popup.css">
+  <script defer src="download.js"></script>
   <script defer src="scribd.js"></script>
+  <script defer src="pdf.js"></script>
   <script defer src="popup.js"></script>
 </head>
 <body>
@@ -25,11 +27,18 @@
     <section id="document" hidden>
       <div class="meta"><strong id="site"></strong><span id="pages"></span></div>
       <h2 id="title"></h2>
+      <label class="delay" for="delay">Delay between pages
+        <span><input id="delay" type="number" min="0" max="60000" step="1" required value="200" aria-describedby="delay-unit"><span id="delay-unit">ms</span></span>
+      </label>
     </section>
+    <div id="transfer" hidden>
+      <div class="metrics"><span id="count"></span><span id="rate"></span></div>
+      <progress id="progress" aria-label="Pages loaded"></progress>
+    </div>
     <p id="status" role="status">Checking this tab…</p>
     <button id="download" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-      <span>Save as PDF</span>
+      <span>Download PDF</span>
     </button>
     <button id="watermark" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 11-11 8 8-11 11H8l-5-5zM8 8l8 8m-5 5h10"/></svg>

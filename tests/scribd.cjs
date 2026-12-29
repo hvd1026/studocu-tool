@@ -19,14 +19,18 @@ const assert = require('node:assert/strict');
       window.docManager = { pages: [2,1,2].map(n => ({
         contentUrl: 'https://html.scribdassets.com/abc/pages/' + n + '-def.jsonp'
       })) };
-      window.print = () => {
-        window.printed = [...document.querySelectorAll('#scribd-print .text_layer')]
-          .map(el => [el.textContent, getComputedStyle(el).zoom]);
-      };
+      window.print = () => { throw Error('Unexpected print dialog'); };
+    });
+    const sheets = () => page.evaluate(() => {
+      const root = document.querySelector('#scribd-print');
+      const result = [...root.querySelectorAll('.text_layer')]
+        .map(el => [el.textContent, getComputedStyle(el).zoom]);
+      root.remove();
+      return result;
     });
     assert.deepEqual(await page.evaluate(() => scribd(false)), {title:'Example',pages:2});
-    assert.deepEqual(await page.evaluate(() => scribd(true)), {ok:true});
-    assert.deepEqual(await page.evaluate(() => window.printed), [['Page 1','0.2'],['Page 2','0.2']]);
+    assert.deepEqual(await page.evaluate(() => scribd(true)), {ok:true,pages:2});
+    assert.deepEqual(await sheets(), [['Page 1','0.2'],['Page 2','0.2']]);
     assert.equal(await page.locator('#scribd-print').count(), 0);
     assert.equal(await page.title(), 'Example | Scribd');
     await page.evaluate(() => docManager.pages.splice(1,1));
@@ -36,8 +40,11 @@ const assert = require('node:assert/strict');
       document.body.insertAdjacentHTML('beforeend', '<div class="newpage" id="page1" style="transform:scale(.5)"><div class="text_layer">Page 1<span class="watermark">mark</span></div></div>');
       docManager.pages.push({pageNum:1, contentUrl:null});
     });
-    assert.deepEqual(await page.evaluate(() => scribd(true)), {ok:true});
-    assert.deepEqual(await page.evaluate(() => window.printed), [['Page 1','0.2'],['Page 2','0.2']]);
+    assert.deepEqual(await page.evaluate(() => scribd(true)), {ok:true,pages:2});
+    assert.deepEqual(await sheets(), [['Page 1','0.2'],['Page 2','0.2']]);
     assert.equal(await page.locator('#page1 .watermark').count(), 1);
+    assert.deepEqual(await page.evaluate(() => scribd('clean')), {count:1});
+    assert.equal(await page.locator('#page1 .watermark').isVisible(), false);
+    assert.equal(await page.locator('#page1 .text_layer').isVisible(), true);
   } finally { await browser.close(); }
 })();
